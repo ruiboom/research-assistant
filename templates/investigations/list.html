@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Investigations{% endblock %}
+
+{% block breadcrumbs %}
+<span class="breadcrumbs-current">Investigations</span>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('investigations.new') }}" class="btn btn--primary">+ New Investigation</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Investigations</h1>
+        <p class="page-subtitle">{{ investigations | length if investigations else 0 }} investigation{{ 's' if not investigations or investigations | length != 1 else '' }}</p>
+    </div>
+</div>
+
+<form method="get" action="{{ url_for('investigations.list') }}">
+    <div class="filter-bar">
+        <select name="status" class="form-select" style="width: auto; min-width: 130px;">
+            <option value="">All Statuses</option>
+            {% for s in statuses %}
+            <option value="{{ s }}" {% if s == current_status %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="recommendation" class="form-select" style="width: auto; min-width: 160px;">
+            <option value="">All Recommendations</option>
+            {% for r in recommendations %}
+            <option value="{{ r }}" {% if r == current_recommendation %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
+    </div>
+</form>
+
+{% if investigations %}
+<div class="item-card-list">
+    {% for investigation in investigations %}
+    <div class="item-card">
+        <div class="item-card__main">
+            <a href="{{ url_for('investigations.detail', id=investigation.id) }}" class="item-card__title">{{ investigation.title }}</a>
+            <div class="item-card__meta">
+                <span class="badge badge--{% if investigation.status == 'Active' %}primary{% elif investigation.status == 'Completed' %}success{% else %}neutral{% endif %}">{{ investigation.status }}</span>
+                {% if investigation.owner %}
+                <span class="text-sm text-muted">{{ investigation.owner }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="item-card__side">
+            {% if investigation.recommendation %}
+            <span class="badge badge--orange">{{ investigation.recommendation }}</span>
+            {% endif %}
+            {% if investigation.effort_estimate %}
+            <span class="text-sm text-muted">{{ investigation.effort_estimate }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state__icon">&#128269;</div>
+        <h3 class="empty-state__title">No investigations found</h3>
+        <p class="empty-state__description">{% if current_status or current_recommendation %}No investigations match your filters.{% else %}Start investigating problems and technologies to drive informed decisions.{% endif %}</p>
+        <a href="{{ url_for('investigations.new') }}" class="btn btn--primary">Create investigation</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,1022 @@
+{% extends "base.html" %}
+
+{% block title %}{{ problem.title }}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{{ problem.title | truncate(40) }}</span>
+{% endblock %}
+
+{% block page_actions %}
+<div style="display:inline-block;position:relative;" class="export-dropdown">
+    <button class="btn btn--secondary btn--sm" onclick="this.nextElementSibling.classList.toggle('hidden')">Export &#9662;</button>
+    <div class="hidden" style="position:absolute;right:0;top:100%;margin-top:4px;background:var(--surface-1,#fff);border:1px solid var(--border,#e2e8f0);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.1);z-index:10;min-width:180px;">
+        <a href="{{ url_for('solver.export_problem', id=problem.id, format='md') }}" style="display:block;padding:8px 16px;text-decoration:none;color:inherit;font-size:0.875rem;">Markdown (.md)</a>
+        <a href="{{ url_for('solver.export_problem', id=problem.id, format='pptx') }}" style="display:block;padding:8px 16px;text-decoration:none;color:inherit;font-size:0.875rem;">PowerPoint (.pptx)</a>
+    </div>
+</div>
+<button id="audio-btn" onclick="showAudioConfig()" class="btn btn--secondary btn--sm">Audio Summary</button>
+<a href="{{ url_for('problems.edit', id=problem.id) }}" class="btn btn--secondary btn--sm">Edit</a>
+<a href="{{ url_for('problems.list') }}" class="btn btn--ghost btn--sm">Back to Pipeline</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1>{{ problem.title }}</h1>
+    <div class="meta-strip">
+        <span class="badge badge--{% if problem.status == 'New' %}primary{% elif problem.status == 'Triaged' %}purple{% elif problem.status == 'Investigating' %}warning{% elif problem.status == 'Prototyping' %}primary{% elif problem.status == 'Closed' %}neutral{% else %}neutral{% endif %}">{{ problem.status }}</span>
+        <span class="badge badge--{% if problem.impact == 'High' %}danger{% elif problem.impact == 'Medium' %}warning{% else %}success{% endif %}">{{ problem.impact }} impact</span>
+        <span class="badge badge--{% if problem.urgency == 'High' %}danger{% elif problem.urgency == 'Medium' %}warning{% else %}success{% endif %}">{{ problem.urgency }} urgency</span>
+        <span class="tag">{{ problem.category }}</span>
+        {% if problem.priority_score %}
+        <span class="badge badge--neutral">Score: {{ problem.priority_score }}</span>
+        {% endif %}
+    </div>
+</div>
+
+{% if problem.description %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Description</h3></div>
+    <div class="panel__body">
+        <p>{{ problem.description }}</p>
+    </div>
+</div>
+{% endif %}
+
+{% if problem.source_name or problem.source_team or problem.closure_reason or problem.tags %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Details</h3></div>
+    <div class="panel__body">
+        <div class="meta-grid">
+            {% if problem.source_name %}
+            <div class="meta-item">
+                <span class="meta-label">Source Name</span>
+                <span class="meta-value">{{ problem.source_name }}</span>
+            </div>
+            {% endif %}
+            {% if problem.source_team %}
+            <div class="meta-item">
+                <span class="meta-label">Source Team</span>
+                <span class="meta-value">{{ problem.source_team }}</span>
+            </div>
+            {% endif %}
+            {% if problem.closure_reason %}
+            <div class="meta-item">
+                <span class="meta-label">Closure Reason</span>
+                <span class="meta-value">{{ problem.closure_reason }}</span>
+            </div>
+            {% endif %}
+            {% if problem.tags %}
+            <div class="meta-item">
+                <span class="meta-label">Tags</span>
+                <span class="meta-value">
+                    {% for tag in problem.tags %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="section-grid mb-4">
+    <div class="panel">
+        <div class="panel__header">
+            <h3>Radar Items</h3>
+            <a href="{{ url_for('radar.new', problem_id=problem.id) }}" class="btn btn--secondary btn--sm">+ Add</a>
+        </div>
+        <div class="panel__body">
+            {% if problem.radar_items %}
+            <div class="link-list mb-4">
+                {% for item in problem.radar_items %}
+                <div class="link-list-item">
+                    <a href="{{ url_for('radar.detail', problem_id=problem.id, id=item.id) }}">{{ item.name }}</a>
+                    <span class="tag" style="margin-left:8px;">{{ item.category }}</span>
+                    <span class="badge badge--neutral" style="margin-left:4px;">{{ item.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-muted mb-4">No radar items yet.</p>
+            {% endif %}
+            <a href="{{ url_for('radar.list', problem_id=problem.id) }}" class="text-sm">View all radar items &rarr;</a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel__header">
+            <h3>Scout Reports</h3>
+            <a href="{{ url_for('scout.list', problem_id=problem.id) }}" class="btn btn--secondary btn--sm">Scout</a>
+        </div>
+        <div class="panel__body">
+            {% if problem.scout_reports %}
+            <div class="link-list mb-4">
+                {% for report in problem.scout_reports | sort(attribute='created_at', reverse=True) %}
+                <div class="link-list-item">
+                    <a href="{{ url_for('scout.detail', problem_id=problem.id, id=report.id) }}">{{ report.title }}</a>
+                    <span class="text-xs text-muted" style="margin-left:8px;">{{ report.created_at.strftime('%Y-%m-%d') }}</span>
+                    <span class="badge badge--neutral" style="margin-left:4px;">{{ report.findings | length }} findings</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-muted mb-4">No scout reports yet.</p>
+            {% endif %}
+            <a href="{{ url_for('scout.list', problem_id=problem.id) }}" class="text-sm">View all scout reports &rarr;</a>
+        </div>
+    </div>
+</div>
+
+<div class="section-grid mb-4">
+    <div class="panel">
+        <div class="panel__header"><h3>Linked Investigations</h3></div>
+        <div class="panel__body">
+            {% if problem.investigations %}
+            <div class="link-list mb-4">
+                {% for investigation in problem.investigations %}
+                <div class="link-list-item">
+                    <a href="{{ url_for('investigations.detail', id=investigation.id) }}">{{ investigation.title }}</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-muted mb-4">No linked investigations yet.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('problems.link_investigation', id=problem.id) }}" class="form-inline">
+                <div class="form-group">
+                    <select name="investigation_id" class="form-select" required>
+                        <option value="">Select investigation...</option>
+                        {% for investigation in available_investigations %}
+                        <option value="{{ investigation.id }}">{{ investigation.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm">Link</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel__header"><h3>Linked Prototypes</h3></div>
+        <div class="panel__body">
+            {% if problem.prototypes %}
+            <div class="link-list mb-4">
+                {% for prototype in problem.prototypes %}
+                <div class="link-list-item">
+                    <a href="{{ url_for('prototypes.detail', id=prototype.id) }}">{{ prototype.name }}</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-muted mb-4">No linked prototypes yet.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('problems.link_prototype', id=problem.id) }}" class="form-inline">
+                <div class="form-group">
+                    <select name="prototype_id" class="form-select" required>
+                        <option value="">Select prototype...</option>
+                        {% for prototype in available_prototypes %}
+                        <option value="{{ prototype.id }}">{{ prototype.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm">Link</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Comments</h3></div>
+    <div class="panel__body">
+        {% if problem.comments %}
+        <div class="comment-thread mb-4">
+            {% for comment in problem.comments %}
+            <div class="comment-item">
+                <div class="comment-avatar">{{ comment.author[0] | upper if comment.author else '?' }}</div>
+                <div class="comment-body">
+                    <div class="comment-header">
+                        <span class="comment-author">{{ comment.author }}</span>
+                        <span class="comment-time">{{ comment.created_at }}</span>
+                    </div>
+                    <p class="comment-text">{{ comment.text }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-muted mb-4">No comments yet.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('comments.add') }}">
+            <input type="hidden" name="entity_type" value="problem">
+            <input type="hidden" name="entity_id" value="{{ problem.id }}">
+            <div class="form-group">
+                <textarea name="text" class="form-textarea" placeholder="Write a comment..." required rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">Post Comment</button>
+        </form>
+    </div>
+</div>
+
+<!-- Audio Summary -->
+<div class="panel card--accent-purple mb-4" id="ai-audio" style="display:none;">
+    <div class="panel__header">
+        <h3>Audio Summary</h3>
+    </div>
+    <div class="panel__body">
+        <div id="audio-config">
+            <div class="form-group mb-3">
+                <label class="form-label text-sm" for="audio-instructions">Instructions for NotebookLM</label>
+                <textarea id="audio-instructions" class="form-textarea" rows="2" placeholder="How should the audio overview be presented?">Make it engaging and accessible to people with mid-level understanding of technical concepts</textarea>
+            </div>
+            <button onclick="generateAudioSummary()" class="btn btn--primary btn--sm">Generate Audio</button>
+            <button onclick="hideAudioConfig()" class="btn btn--ghost btn--sm" style="margin-left:4px;">Cancel</button>
+        </div>
+        <div id="audio-loading" class="hidden">
+            <div class="spinner"></div>
+            <span class="text-sm" id="audio-status-text" style="margin-left: 8px;">Starting...</span>
+            <div style="margin-top: 8px;">
+                <progress id="audio-progress-bar" value="0" max="100" style="width: 100%;"></progress>
+                <span class="text-xs text-muted" id="audio-progress-pct">0%</span>
+            </div>
+        </div>
+        <div id="audio-error" class="hidden"></div>
+        <div id="audio-player" class="hidden">
+            <audio controls preload="metadata" style="width: 100%;" id="audio-element">
+                <source id="audio-source" src="" type="audio/mpeg">
+            </audio>
+            <a id="audio-download" href="" download class="text-sm" style="display:inline-block;margin-top:8px;">Download MP3</a>
+        </div>
+    </div>
+</div>
+
+<!-- AI Problem Analysis: Refiner + Mapper -->
+<div class="section-grid mb-4">
+    <div class="panel card--accent-purple" id="ai-refiner">
+        <div class="panel__header">
+            <h3>Problem Refiner</h3>
+            <button id="refine-btn" onclick="refineProblem()" class="btn btn--primary btn--sm" {% if not problem.description %}disabled{% endif %}>
+                {% if problem.refined_description %}Re-Refine{% else %}Refine{% endif %}
+            </button>
+        </div>
+        <div class="panel__body">
+            <p class="text-sm text-muted mb-3">AI-powered expansion of the problem into sub-challenges, key questions, and scope boundaries.</p>
+            <div id="refiner-loading" class="hidden">
+                <div class="spinner"></div>
+                <span class="text-sm" style="margin-left: 8px;">Refining problem&hellip; this may take 10-15 seconds.</span>
+            </div>
+            <div id="refiner-results">
+                {% if problem.refined_description %}
+                <div id="refiner-content"></div>
+                <p class="text-xs text-muted mt-3" id="refiner-timestamp">Last refined: {{ problem.refined_at.strftime('%Y-%m-%d %H:%M') if problem.refined_at else 'Unknown' }}</p>
+                {% else %}
+                <p class="text-sm text-muted">Not yet refined. Click "Refine" to analyze the problem.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="panel card--accent-purple" id="ai-mapper">
+        <div class="panel__header">
+            <h3>Problem Space Map</h3>
+            <button id="map-btn" onclick="mapProblemSpace()" class="btn btn--primary btn--sm" {% if not problem.description %}disabled{% endif %}>
+                {% if problem.problem_space_map %}Re-Map{% else %}Map{% endif %}
+            </button>
+        </div>
+        <div class="panel__body">
+            <p class="text-sm text-muted mb-3">AI-generated hierarchical mindmap of the problem space.</p>
+            <div id="mapper-loading" class="hidden">
+                <div class="spinner"></div>
+                <span class="text-sm" style="margin-left: 8px;">Mapping problem space&hellip; this may take 10-15 seconds.</span>
+            </div>
+            <div id="mapper-results">
+                {% if problem.problem_space_map %}
+                <div id="mapper-content"></div>
+                <p class="text-xs text-muted mt-3" id="mapper-timestamp">Last mapped: {{ problem.mapped_at.strftime('%Y-%m-%d %H:%M') if problem.mapped_at else 'Unknown' }}</p>
+                {% else %}
+                <p class="text-sm text-muted">Not yet mapped. Click "Map" to analyze the problem space.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel card--accent-purple mb-4" id="ai-solver">
+    <div class="panel__header">
+        <h3>AI Problem Solver</h3>
+        <button id="solve-btn" onclick="showReportPicker()" class="btn btn--primary btn--sm">Generate Approaches</button>
+    </div>
+    <div class="panel__body">
+        <p class="text-sm text-muted">Use AI to analyze this problem and generate potential approaches based on your radar, investigations, and prototypes.</p>
+
+        <!-- Scout report picker (hidden until Generate is clicked) -->
+        <div id="report-picker" class="hidden mt-4">
+            <div class="report-picker">
+                <div class="report-picker__header">
+                    <strong class="text-sm">Select Scout Reports to include as context:</strong>
+                    <div class="flex gap-2">
+                        <button type="button" class="btn btn--ghost btn--sm" onclick="toggleAllReports(true)">All</button>
+                        <button type="button" class="btn btn--ghost btn--sm" onclick="toggleAllReports(false)">None</button>
+                    </div>
+                </div>
+                <div id="report-picker-list" class="report-picker__list">
+                    <span class="text-sm text-muted">Loading reports&hellip;</span>
+                </div>
+                <div class="form-group mt-4">
+                    <label class="form-label" for="solver-additional-info"><strong class="text-sm">Additional guidance (optional)</strong></label>
+                    <textarea id="solver-additional-info" class="form-textarea" rows="3" placeholder="e.g. areas to focus on, constraints, things to avoid..."></textarea>
+                </div>
+                <div class="report-picker__actions">
+                    <button class="btn btn--primary btn--sm" onclick="runSolverWithReports()">Run AI Solver</button>
+                    <button class="btn btn--ghost btn--sm" onclick="hideReportPicker()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="solver-loading" class="hidden mt-4">
+            <div class="spinner"></div>
+            <span class="text-sm" style="margin-left: 8px;">Analyzing problem and generating approaches&hellip; this may take 10-15 seconds.</span>
+        </div>
+        <div id="solver-results" class="mt-4"></div>
+    </div>
+</div>
+
+<div id="solver-history"></div>
+
+<script>
+var currentRunId = null;
+var problemId = {{ problem.id }};
+var baseUrl = '{{ url_for("solver.solve", id=problem.id) }}';
+
+function escapeHtml(text) {
+  var div = document.createElement('div');
+  div.appendChild(document.createTextNode(text));
+  return div.innerHTML;
+}
+
+/* ---- Refiner & Mapper ---- */
+
+function renderRefinedDescription(data) {
+  var html = '';
+  if (data.refined_summary) {
+    html += '<div class="mb-3"><strong class="text-sm">Refined Summary</strong>';
+    html += '<p class="text-sm mt-1">' + escapeHtml(data.refined_summary) + '</p></div>';
+  }
+  if (data.sub_challenges && data.sub_challenges.length) {
+    html += '<div class="mb-3"><strong class="text-sm">Sub-Challenges</strong>';
+    html += '<div class="link-list mt-1">';
+    data.sub_challenges.forEach(function(sc) {
+      var badgeClass = sc.priority === 'high' ? 'danger' : sc.priority === 'medium' ? 'warning' : 'success';
+      html += '<div class="link-list-item" style="flex-direction:column;align-items:flex-start;">';
+      html += '<div class="flex gap-2 items-center"><strong class="text-sm">' + escapeHtml(sc.title) + '</strong>';
+      html += '<span class="badge badge--' + badgeClass + '">' + escapeHtml(sc.priority) + '</span></div>';
+      html += '<p class="text-xs text-muted mt-1">' + escapeHtml(sc.description) + '</p>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+  }
+  if (data.key_questions && data.key_questions.length) {
+    html += '<div class="mb-3"><strong class="text-sm">Key Questions</strong>';
+    html += '<ul style="padding-left:1.25rem;margin-top:4px;">';
+    data.key_questions.forEach(function(q) {
+      html += '<li class="text-sm">' + escapeHtml(q) + '</li>';
+    });
+    html += '</ul></div>';
+  }
+  if (data.scope_boundaries) {
+    var sb = data.scope_boundaries;
+    html += '<div class="mb-3"><strong class="text-sm">Scope</strong>';
+    if (sb.in_scope && sb.in_scope.length) {
+      html += '<div class="mt-1"><span class="text-xs text-muted">In scope:</span><div class="flex gap-2 flex-wrap mt-1">';
+      sb.in_scope.forEach(function(s) { html += '<span class="tag">' + escapeHtml(s) + '</span>'; });
+      html += '</div></div>';
+    }
+    if (sb.out_of_scope && sb.out_of_scope.length) {
+      html += '<div class="mt-1"><span class="text-xs text-muted">Out of scope:</span><div class="flex gap-2 flex-wrap mt-1">';
+      sb.out_of_scope.forEach(function(s) { html += '<span class="badge badge--neutral">' + escapeHtml(s) + '</span>'; });
+      html += '</div></div>';
+    }
+    html += '</div>';
+  }
+  return html;
+}
+
+function renderBranch(branch, depth) {
+  depth = depth || 0;
+  var html = '<li class="text-sm">' + escapeHtml(branch.label || '');
+  if (branch.children && branch.children.length) {
+    html += '<ul style="padding-left:1rem;margin-top:2px;">';
+    branch.children.forEach(function(child) {
+      html += renderBranch(child, depth + 1);
+    });
+    html += '</ul>';
+  }
+  html += '</li>';
+  return html;
+}
+
+function renderProblemSpaceMap(data) {
+  var html = '';
+  if (data.central_topic) {
+    html += '<div class="mb-3"><strong class="text-sm">Central Topic:</strong> <span class="text-sm">' + escapeHtml(data.central_topic) + '</span></div>';
+  }
+  if (data.branches && data.branches.length) {
+    html += '<ul style="padding-left:1.25rem;">';
+    data.branches.forEach(function(branch) {
+      html += renderBranch(branch);
+    });
+    html += '</ul>';
+  }
+  if (data.connections && data.connections.length) {
+    html += '<div class="mt-3"><strong class="text-sm">Cross-connections</strong>';
+    html += '<div class="link-list mt-1">';
+    data.connections.forEach(function(conn) {
+      html += '<div class="link-list-item"><span class="text-sm">';
+      html += escapeHtml(conn.from || '') + ' &rarr; ' + escapeHtml(conn.to || '');
+      html += ' <span class="text-xs text-muted">(' + escapeHtml(conn.relationship || '') + ')</span>';
+      html += '</span></div>';
+    });
+    html += '</div></div>';
+  }
+  return html;
+}
+
+async function refineProblem() {
+  var btn = document.getElementById('refine-btn');
+  var loading = document.getElementById('refiner-loading');
+  var results = document.getElementById('refiner-results');
+
+  btn.disabled = true;
+  loading.classList.remove('hidden');
+  results.innerHTML = '';
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/refine', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'}
+    });
+    var data = await resp.json();
+
+    if (data.error) {
+      results.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">' + escapeHtml(data.error) + '</div>';
+      return;
+    }
+
+    results.innerHTML = '<div id="refiner-content">' + renderRefinedDescription(data.refined_description) + '</div>';
+    results.innerHTML += '<p class="text-xs text-muted mt-3" id="refiner-timestamp">Last refined: ' + escapeHtml(data.refined_at) + '</p>';
+    btn.textContent = 'Re-Refine';
+  } catch (err) {
+    results.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">Failed: ' + escapeHtml(err.message) + '</div>';
+  } finally {
+    loading.classList.add('hidden');
+    btn.disabled = false;
+  }
+}
+
+async function mapProblemSpace() {
+  var btn = document.getElementById('map-btn');
+  var loading = document.getElementById('mapper-loading');
+  var results = document.getElementById('mapper-results');
+
+  btn.disabled = true;
+  loading.classList.remove('hidden');
+  results.innerHTML = '';
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/map', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'}
+    });
+    var data = await resp.json();
+
+    if (data.error) {
+      results.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">' + escapeHtml(data.error) + '</div>';
+      return;
+    }
+
+    results.innerHTML = '<div id="mapper-content">' + renderProblemSpaceMap(data.problem_space_map) + '</div>';
+    results.innerHTML += '<p class="text-xs text-muted mt-3" id="mapper-timestamp">Last mapped: ' + escapeHtml(data.mapped_at) + '</p>';
+    btn.textContent = 'Re-Map';
+  } catch (err) {
+    results.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">Failed: ' + escapeHtml(err.message) + '</div>';
+  } finally {
+    loading.classList.add('hidden');
+    btn.disabled = false;
+  }
+}
+
+// Render existing refiner/mapper data on page load
+(function() {
+  {% if problem.refined_description %}
+  var refinerData = {{ problem.refined_description | tojson }};
+  var refinerEl = document.getElementById('refiner-content');
+  if (refinerEl) refinerEl.innerHTML = renderRefinedDescription(refinerData);
+  {% endif %}
+
+  {% if problem.problem_space_map %}
+  var mapperData = {{ problem.problem_space_map | tojson }};
+  var mapperEl = document.getElementById('mapper-content');
+  if (mapperEl) mapperEl.innerHTML = renderProblemSpaceMap(mapperData);
+  {% endif %}
+})();
+
+/* ---- Report picker ---- */
+
+async function showReportPicker() {
+  var picker = document.getElementById('report-picker');
+  var list = document.getElementById('report-picker-list');
+  picker.classList.remove('hidden');
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/scout-reports');
+    var reports = await resp.json();
+
+    if (!reports.length) {
+      list.innerHTML = '<p class="text-sm text-muted">No scout reports available. The solver will use radar, investigations, and prototypes only.</p>';
+      return;
+    }
+
+    var html = '';
+    reports.forEach(function(r) {
+      html += '<label class="report-picker__item">';
+      html += '<input type="checkbox" value="' + r.id + '" checked>';
+      html += '<div class="report-picker__item-info">';
+      html += '<span class="text-sm font-medium">' + escapeHtml(r.title) + '</span>';
+      html += '<span class="text-xs text-muted">' + escapeHtml(r.created_at) + ' &middot; ' + r.findings_count + ' findings</span>';
+      html += '</div></label>';
+    });
+    list.innerHTML = html;
+  } catch (e) {
+    list.innerHTML = '<p class="text-sm text-muted">Could not load reports. The solver will proceed without scout context.</p>';
+  }
+}
+
+function hideReportPicker() {
+  document.getElementById('report-picker').classList.add('hidden');
+}
+
+function toggleAllReports(checked) {
+  var boxes = document.querySelectorAll('#report-picker-list input[type="checkbox"]');
+  boxes.forEach(function(cb) { cb.checked = checked; });
+}
+
+function getSelectedReportIds() {
+  var boxes = document.querySelectorAll('#report-picker-list input[type="checkbox"]:checked');
+  return Array.from(boxes).map(function(cb) { return parseInt(cb.value); });
+}
+
+async function runSolverWithReports() {
+  var selectedIds = getSelectedReportIds();
+  var additionalInfo = document.getElementById('solver-additional-info').value.trim();
+  hideReportPicker();
+  await solveProblem(selectedIds, additionalInfo);
+}
+
+/* ---- Render helpers ---- */
+
+function renderRunToolbar(run, prefix) {
+  var isUpvoted = run.upvotes > 0;
+  var html = '<div class="solver-run-toolbar">';
+
+  // Upvote
+  html += '<button class="btn btn--ghost btn--sm solver-upvote' + (isUpvoted ? ' solver-upvote--active' : '') + '" ';
+  html += 'onclick="toggleUpvote(' + run.run_id + ', this)" title="Upvote this run">';
+  html += '<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2 10.5a1.5 1.5 0 113 0v6a1.5 1.5 0 01-3 0v-6zm4-.167v5.43a2 2 0 001.106 1.79l.05.025A4 4 0 008.943 18h5.416a2 2 0 001.962-1.608l1.2-6A2 2 0 0015.56 8H12V4a2 2 0 00-2-2 1 1 0 00-1 1v.667a4 4 0 01-.8 2.4L6.8 7.933a4 4 0 00-.8 2.4z"/></svg>';
+  html += ' ' + run.upvotes + '</button>';
+
+  // Label / edit
+  var labelText = run.label ? escapeHtml(run.label) : '';
+  html += '<span class="solver-run-label" id="' + prefix + 'label" ondblclick="editLabel(' + run.run_id + ', \'' + prefix + '\')">';
+  html += labelText || '<span class="text-xs text-muted" style="font-style:italic;">Double-click to add label</span>';
+  html += '</span>';
+
+  // Delete
+  html += '<button class="btn btn--ghost btn--sm solver-delete" onclick="deleteRun(' + run.run_id + ')" title="Delete this run">';
+  html += '<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>';
+  html += '</button>';
+
+  html += '</div>';
+  return html;
+}
+
+function renderApproaches(run, containerEl, isHistory) {
+  var prefix = isHistory ? 'hist-' + run.run_id + '-' : '';
+  var html = '';
+
+  if (isHistory) {
+    var labelSnippet = run.label ? ' — ' + escapeHtml(run.label) : '';
+    html += '<div class="solver-history-item mb-4" id="run-card-' + run.run_id + '">';
+    html += '<details><summary class="panel__header" style="cursor:pointer;list-style:none;">';
+    html += '<h4 style="margin:0;">Run ' + escapeHtml(run.created_at) + labelSnippet + '</h4>';
+    html += '<div class="flex gap-2 items-center">';
+    if (run.upvotes > 0) html += '<span class="badge badge--purple">' + run.upvotes + ' upvote' + (run.upvotes !== 1 ? 's' : '') + '</span>';
+    html += '<span class="badge badge--neutral">' + run.approaches.length + ' approaches</span>';
+    html += '</div>';
+    html += '</summary><div class="panel__body">';
+    html += renderRunToolbar(run, prefix);
+  } else {
+    html += '<div id="run-card-' + run.run_id + '">';
+    html += renderRunToolbar(run, prefix);
+    if (run.additional_info) {
+      html += '<div class="text-sm text-muted mb-3" style="border-left:3px solid var(--purple-500,#8b5cf6);padding-left:12px;"><strong>Guidance:</strong> ' + escapeHtml(run.additional_info) + '</div>';
+    }
+    html += '<h4 class="mb-3">Proposed Approaches</h4>';
+  }
+
+  run.approaches.forEach(function(approach, i) {
+    html += '<div class="solver-approach">';
+    html += '<h4 class="mb-2">' + escapeHtml(approach.title) + '</h4>';
+    html += '<p class="text-sm mb-2">' + escapeHtml(approach.summary) + '</p>';
+    html += '<p class="text-sm mb-2"><strong>Rationale:</strong> ' + escapeHtml(approach.rationale) + '</p>';
+    html += '<div class="flex gap-2 flex-wrap items-center mb-3">';
+    html += '<span class="badge badge--neutral">Effort: ' + escapeHtml(approach.estimated_effort) + '</span>';
+    html += '<span class="badge badge--' + (approach.risk_level === 'high' ? 'danger' : approach.risk_level === 'medium' ? 'warning' : 'success') + '">Risk: ' + escapeHtml(approach.risk_level) + '</span>';
+    html += '</div>';
+    if (approach.relevant_items && approach.relevant_items.length > 0) {
+      html += '<div class="flex gap-2 flex-wrap mb-3">';
+      approach.relevant_items.forEach(function(item) {
+        html += '<span class="tag">' + escapeHtml(item) + '</span>';
+      });
+      html += '</div>';
+    }
+    html += '<button class="btn btn--secondary btn--sm" onclick="goDeeper(' + run.run_id + ',' + i + ',\'' + prefix + '\')" id="' + prefix + 'deeper-btn-' + i + '">Go Deeper &rarr;</button>';
+    html += '<div id="' + prefix + 'tasks-' + i + '" class="mt-4">';
+
+    var savedTasks = (run.tasks || {})[String(i)];
+    if (savedTasks && savedTasks.length > 0) {
+      html += renderTasks(savedTasks, run.run_id, i, prefix);
+    }
+    html += '</div>';
+    html += '</div>';
+  });
+
+  if (isHistory) {
+    html += '</div></details></div>';
+  } else {
+    html += '</div>';
+  }
+
+  containerEl.innerHTML += html;
+}
+
+function renderSubtasks(subtasks) {
+  var html = '<div class="mt-2 mb-2" style="border-left:2px solid var(--purple-300,#c4b5fd);padding-left:12px;">';
+  html += '<strong class="text-xs text-muted">Sub-tasks:</strong>';
+  html += '<ol style="padding-left:1.25rem;margin-top:4px;">';
+  subtasks.forEach(function(st) {
+    html += '<li class="mb-1"><strong class="text-sm">' + escapeHtml(st.title) + '</strong><br>';
+    html += '<span class="text-xs text-muted">' + escapeHtml(st.description) + '</span></li>';
+  });
+  html += '</ol></div>';
+  return html;
+}
+
+function renderTasks(tasks, runId, approachIndex, prefix) {
+  var html = '<h4 class="mb-3">Implementation Tasks</h4><ol style="padding-left:1.25rem;">';
+  tasks.forEach(function(task, taskIdx) {
+    html += '<li class="mb-3"><strong>' + escapeHtml(task.title) + '</strong><br>';
+    html += '<span class="text-sm text-muted">' + escapeHtml(task.description) + '</span>';
+    // Subtasks container
+    html += '<div id="' + prefix + 'subtasks-' + approachIndex + '-' + taskIdx + '">';
+    if (task.subtasks && task.subtasks.length > 0) {
+      html += renderSubtasks(task.subtasks);
+    } else {
+      html += '<div class="mt-2"><button class="btn btn--ghost btn--sm" ';
+      html += 'onclick="goTaskDeeper(' + runId + ',' + approachIndex + ',' + taskIdx + ',\'' + prefix + '\')" ';
+      html += 'id="' + prefix + 'subtask-btn-' + approachIndex + '-' + taskIdx + '">';
+      html += 'Break down &darr;</button></div>';
+    }
+    html += '</div>';
+    html += '</li>';
+  });
+  html += '</ol>';
+  html += '<a href="{{ url_for("solver.export", id=problem.id) }}?run_id=' + runId + '&approach_index=' + approachIndex + '" class="btn btn--secondary btn--sm mt-2">Export as Prompts</a>';
+  return html;
+}
+
+/* ---- Management actions ---- */
+
+async function toggleUpvote(runId, btn) {
+  var isActive = btn.classList.contains('solver-upvote--active');
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/' + runId + '/upvote', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({remove: isActive})
+    });
+    var data = await resp.json();
+    if (data.upvotes !== undefined) {
+      btn.classList.toggle('solver-upvote--active', data.upvotes > 0);
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2 10.5a1.5 1.5 0 113 0v6a1.5 1.5 0 01-3 0v-6zm4-.167v5.43a2 2 0 001.106 1.79l.05.025A4 4 0 008.943 18h5.416a2 2 0 001.962-1.608l1.2-6A2 2 0 0015.56 8H12V4a2 2 0 00-2-2 1 1 0 00-1 1v.667a4 4 0 01-.8 2.4L6.8 7.933a4 4 0 00-.8 2.4z"/></svg> ' + data.upvotes;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function editLabel(runId, prefix) {
+  var el = document.getElementById(prefix + 'label');
+  var current = el.textContent.trim();
+  if (current.includes('Double-click')) current = '';
+  var label = prompt('Label for this run:', current);
+  if (label === null) return;
+
+  fetch('/problems/' + problemId + '/solve/' + runId + '/label', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({label: label})
+  }).then(function(r) { return r.json(); })
+    .then(function(data) {
+      el.innerHTML = data.label ? escapeHtml(data.label) : '<span class="text-xs text-muted" style="font-style:italic;">Double-click to add label</span>';
+    });
+}
+
+async function deleteRun(runId) {
+  if (!confirm('Delete this AI run? This cannot be undone.')) return;
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/' + runId, {method: 'DELETE'});
+    var data = await resp.json();
+    if (data.ok) {
+      var card = document.getElementById('run-card-' + runId);
+      if (card) card.remove();
+      // If we deleted the current run, clear the results area
+      if (runId === currentRunId) {
+        document.getElementById('solver-results').innerHTML = '';
+        currentRunId = null;
+      }
+    }
+  } catch (e) { /* ignore */ }
+}
+
+/* ---- Load & solve ---- */
+
+async function loadHistory() {
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/history');
+    var runs = await resp.json();
+    if (!runs.length) return;
+
+    var results = document.getElementById('solver-results');
+    var history = document.getElementById('solver-history');
+
+    var latest = runs[0];
+    currentRunId = latest.run_id;
+    renderApproaches(latest, results, false);
+
+    if (runs.length > 1) {
+      history.innerHTML = '<h3 class="mb-4 mt-4">Previous AI Runs</h3>';
+      for (var i = 1; i < runs.length; i++) {
+        renderApproaches(runs[i], history, true);
+      }
+    }
+  } catch (e) { /* silently ignore */ }
+}
+
+async function solveProblem(reportIds, additionalInfo) {
+  var btn = document.getElementById('solve-btn');
+  var loading = document.getElementById('solver-loading');
+  var results = document.getElementById('solver-results');
+
+  btn.disabled = true;
+  loading.classList.remove('hidden');
+  results.innerHTML = '';
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({scout_report_ids: reportIds || [], additional_info: additionalInfo || ''})
+    });
+    var data = await resp.json();
+
+    if (data.error) {
+      results.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">' + escapeHtml(data.error) + '</div>';
+      return;
+    }
+
+    currentRunId = data.run_id;
+    results.innerHTML = '';
+    renderApproaches(data, results, false);
+
+    // Reload full history below (simpler than manually moving DOM)
+    await reloadHistorySection();
+  } catch (err) {
+    results.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">Failed to contact AI service: ' + escapeHtml(err.message) + '</div>';
+  } finally {
+    loading.classList.add('hidden');
+    btn.disabled = false;
+  }
+}
+
+async function reloadHistorySection() {
+  var history = document.getElementById('solver-history');
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/history');
+    var runs = await resp.json();
+    history.innerHTML = '';
+    // Skip first (it's the current run shown above)
+    if (runs.length > 1) {
+      history.innerHTML = '<h3 class="mb-4 mt-4">Previous AI Runs</h3>';
+      for (var i = 1; i < runs.length; i++) {
+        renderApproaches(runs[i], history, true);
+      }
+    }
+  } catch (e) { /* ignore */ }
+}
+
+async function goDeeper(runId, approachIndex, prefix) {
+  var container = document.getElementById(prefix + 'tasks-' + approachIndex);
+  var btn = document.getElementById(prefix + 'deeper-btn-' + approachIndex);
+  if (btn) btn.disabled = true;
+  container.innerHTML = '<div class="spinner"></div> <span class="text-sm">Breaking down into tasks&hellip;</span>';
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/deeper', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({run_id: runId, approach_index: approachIndex})
+    });
+    var data = await resp.json();
+
+    if (data.error) {
+      container.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">' + escapeHtml(data.error) + '</div>';
+      if (btn) btn.disabled = false;
+      return;
+    }
+
+    container.innerHTML = renderTasks(data.tasks, runId, approachIndex, prefix);
+  } catch (err) {
+    container.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">Failed: ' + escapeHtml(err.message) + '</div>';
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function goTaskDeeper(runId, approachIndex, taskIndex, prefix) {
+  var container = document.getElementById(prefix + 'subtasks-' + approachIndex + '-' + taskIndex);
+  var btn = document.getElementById(prefix + 'subtask-btn-' + approachIndex + '-' + taskIndex);
+  if (btn) btn.disabled = true;
+  container.innerHTML = '<div class="mt-2"><div class="spinner"></div> <span class="text-sm">Breaking down into sub-tasks&hellip;</span></div>';
+
+  try {
+    var resp = await fetch('/problems/' + problemId + '/solve/subtasks', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({run_id: runId, approach_index: approachIndex, task_index: taskIndex})
+    });
+    var data = await resp.json();
+
+    if (data.error) {
+      container.innerHTML = '<div class="mt-2 toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">' + escapeHtml(data.error) + '</div>';
+      if (btn) btn.disabled = false;
+      return;
+    }
+
+    container.innerHTML = renderSubtasks(data.subtasks);
+  } catch (err) {
+    container.innerHTML = '<div class="mt-2 toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">Failed: ' + escapeHtml(err.message) + '</div>';
+    if (btn) btn.disabled = false;
+  }
+}
+
+// Load saved results on page load
+loadHistory();
+
+/* ---- Audio Summary ---- */
+
+var audioJobId = null;
+var audioPollingInterval = null;
+var audioStartTime = null;
+var AUDIO_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+function showAudioConfig() {
+    var panel = document.getElementById('ai-audio');
+    var config = document.getElementById('audio-config');
+    panel.style.display = '';
+    config.classList.remove('hidden');
+}
+
+function hideAudioConfig() {
+    var panel = document.getElementById('ai-audio');
+    var player = document.getElementById('audio-player');
+    // Only hide the whole panel if no player is showing
+    if (player.classList.contains('hidden')) {
+        panel.style.display = 'none';
+    }
+    document.getElementById('audio-config').classList.add('hidden');
+}
+
+async function generateAudioSummary() {
+    var btn = document.getElementById('audio-btn');
+    var panel = document.getElementById('ai-audio');
+    var config = document.getElementById('audio-config');
+    var loading = document.getElementById('audio-loading');
+    var player = document.getElementById('audio-player');
+    var errorDiv = document.getElementById('audio-error');
+    var instructions = document.getElementById('audio-instructions').value.trim();
+
+    btn.disabled = true;
+    config.classList.add('hidden');
+    panel.style.display = '';
+    loading.classList.remove('hidden');
+    player.classList.add('hidden');
+    errorDiv.classList.add('hidden');
+
+    try {
+        var resp = await fetch('/problems/' + problemId + '/audio/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({instructions: instructions})
+        });
+        var data = await resp.json();
+
+        if (data.error) {
+            showAudioError(data.error);
+            return;
+        }
+
+        audioJobId = data.job_id;
+        audioStartTime = Date.now();
+        audioPollingInterval = setInterval(pollAudioStatus, 5000);
+    } catch (err) {
+        showAudioError('Failed to start audio generation: ' + err.message);
+    }
+}
+
+async function pollAudioStatus() {
+    if (audioStartTime && Date.now() - audioStartTime > AUDIO_TIMEOUT_MS) {
+        clearInterval(audioPollingInterval);
+        showAudioError('Audio generation timed out after 15 minutes. Please try again.');
+        return;
+    }
+    try {
+        var resp = await fetch('/problems/' + problemId + '/audio/status/' + audioJobId);
+        var data = await resp.json();
+
+        document.getElementById('audio-status-text').textContent = data.message || 'Processing...';
+        document.getElementById('audio-progress-bar').value = data.progress || 0;
+        document.getElementById('audio-progress-pct').textContent = (data.progress || 0) + '%';
+
+        if (data.url) {
+            clearInterval(audioPollingInterval);
+            showAudioPlayer(data.url);
+        } else if (data.error) {
+            clearInterval(audioPollingInterval);
+            showAudioError(data.error);
+        }
+    } catch (err) {
+        // Polling failure is transient; keep trying
+    }
+}
+
+function showAudioPlayer(url) {
+    var loading = document.getElementById('audio-loading');
+    var player = document.getElementById('audio-player');
+    var btn = document.getElementById('audio-btn');
+    var panel = document.getElementById('ai-audio');
+
+    loading.classList.add('hidden');
+    player.classList.remove('hidden');
+    panel.style.display = '';
+    document.getElementById('audio-source').src = url;
+    document.getElementById('audio-element').load();
+    document.getElementById('audio-download').href = url;
+    btn.disabled = false;
+    btn.textContent = 'Regenerate Audio';
+}
+
+function showAudioError(msg) {
+    var loading = document.getElementById('audio-loading');
+    var errorDiv = document.getElementById('audio-error');
+    var btn = document.getElementById('audio-btn');
+
+    loading.classList.add('hidden');
+    errorDiv.classList.remove('hidden');
+    errorDiv.innerHTML = '<div class="toast toast--error" style="position:static;pointer-events:auto;min-width:auto;">'
+        + escapeHtml(msg) + '</div>';
+    btn.disabled = false;
+}
+
+// Check for existing audio on page load
+(async function checkExistingAudio() {
+    try {
+        var resp = await fetch('/problems/' + problemId + '/audio/check');
+        var data = await resp.json();
+        if (data.exists && data.url) {
+            showAudioPlayer(data.url);
+        }
+    } catch (e) { /* ignore */ }
+})();
+
+// Close export dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  document.querySelectorAll('.export-dropdown').forEach(function(dd) {
+    if (!dd.contains(e.target)) {
+      var menu = dd.querySelector('div');
+      if (menu) menu.classList.add('hidden');
+    }
+  });
+});
+</script>
+{% endblock %}

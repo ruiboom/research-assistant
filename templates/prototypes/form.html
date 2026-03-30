@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}{% if prototype %}Update Prototype{% else %}Create Prototype{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/prototypes/">Prototypes</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{% if prototype %}Edit{% else %}Create{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if prototype %}Update Prototype{% else %}Create Prototype{% endif %}</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+
+            <div class="form-section">
+                <div class="form-section-title">Basic Information</div>
+                <div class="form-group">
+                    <label class="form-label" for="name">Name</label>
+                    <input class="form-input" type="text" id="name" name="name" required value="{{ prototype.name or '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="description">Description</label>
+                    <textarea class="form-textarea" id="description" name="description">{{ prototype.description or '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Development</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="stage">Stage</label>
+                        <select class="form-select" id="stage" name="stage" required>
+                            <option value="">Select stage...</option>
+                            {% for stage in stages %}
+                            <option value="{{ stage }}" {% if prototype and prototype.stage == stage %}selected{% endif %}>{{ stage }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="owner">Owner</label>
+                        <input class="form-input" type="text" id="owner" name="owner" value="{{ prototype.owner or '' }}">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="target_team">Target Team</label>
+                        <input class="form-input" type="text" id="target_team" name="target_team" value="{{ prototype.target_team or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="tech_stack">Tech Stack</label>
+                        <input class="form-input" type="text" id="tech_stack" name="tech_stack" placeholder="comma-separated" value="{{ prototype.tech_stack | join(', ') if prototype and prototype.tech_stack else '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Links</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="demo_url">Demo URL</label>
+                        <input class="form-input" type="url" id="demo_url" name="demo_url" value="{{ prototype.demo_url or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="repo_url">Repository URL</label>
+                        <input class="form-input" type="url" id="repo_url" name="repo_url" value="{{ prototype.repo_url or '' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="investigation_id">Linked Investigation</label>
+                    <select class="form-select" id="investigation_id" name="investigation_id">
+                        <option value="">None</option>
+                        {% for investigation in investigations %}
+                        <option value="{{ investigation.id }}" {% if prototype and prototype.investigation_id == investigation.id %}selected{% endif %}>{{ investigation.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Handoff</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="handoff_status">Handoff Status</label>
+                        <select class="form-select" id="handoff_status" name="handoff_status" required>
+                            <option value="">Select status...</option>
+                            {% for status in handoff_statuses %}
+                            <option value="{{ status }}" {% if prototype and prototype.handoff_status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="start_date">Start Date</label>
+                        <input class="form-input" type="date" id="start_date" name="start_date" value="{{ prototype.start_date or '' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="acceptance_criteria">Acceptance Criteria</label>
+                    <textarea class="form-textarea" id="acceptance_criteria" name="acceptance_criteria">{{ prototype.acceptance_criteria or '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label" for="tags">Tags</label>
+                    <input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value="{{ prototype.tags | join(', ') if prototype and prototype.tags else '' }}">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">{% if prototype %}Update Prototype{% else %}Create Prototype{% endif %}</button>
+                <a href="{{ url_for('prototypes.list') }}" class="btn btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

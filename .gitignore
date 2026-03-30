@@ -1,0 +1,17 @@
+.env
+*.db
+__pycache__/
+*.pyc
+instance/
+venv/
+.DS_Store
+.pytest_cache/
+.claude/
+pytest-cache-files-*/
+
+# NotebookLM auth tokens
+.notebooklm/
+
+# Generated audio files
+static/audio/*.mp3
+static/audio/*.mp4

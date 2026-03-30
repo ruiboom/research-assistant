@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{% if problem %}Edit Problem{% else %}Create Problem{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{% if problem %}Edit{% else %}Create{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if problem %}Edit Problem{% else %}Create Problem{% endif %}</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="{% if problem %}{{ url_for('problems.update', id=problem.id) }}{% else %}{{ url_for('problems.create') }}{% endif %}">
+
+            <div class="form-section">
+                <div class="form-section-title">Basic Information</div>
+                <div class="form-group">
+                    <label class="form-label" for="title">Title</label>
+                    <input class="form-input" type="text" id="title" name="title" value="{{ problem.title if problem else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="description">Description</label>
+                    <textarea class="form-textarea" id="description" name="description">{{ problem.description if problem else '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Classification</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="category">Category</label>
+                        <input class="form-input" type="text" id="category" name="category" list="category-list" value="{{ problem.category if problem else '' }}" placeholder="Type or select a category..." required>
+                        <datalist id="category-list">
+                            {% for category in categories %}
+                            <option value="{{ category }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="impact">Impact</label>
+                        <select class="form-select" id="impact" name="impact" required>
+                            <option value="">Select impact...</option>
+                            {% for impact in impacts %}
+                            <option value="{{ impact }}" {% if problem and problem.impact == impact %}selected{% endif %}>{{ impact }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="urgency">Urgency</label>
+                        <select class="form-select" id="urgency" name="urgency" required>
+                            <option value="">Select urgency...</option>
+                            {% for urgency in urgencies %}
+                            <option value="{{ urgency }}" {% if problem and problem.urgency == urgency %}selected{% endif %}>{{ urgency }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="priority_score">Priority Score</label>
+                        <input class="form-input" type="number" id="priority_score" name="priority_score" value="{{ problem.priority_score if problem and problem.priority_score else '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Source</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="source_name">Source Name</label>
+                        <input class="form-input" type="text" id="source_name" name="source_name" value="{{ problem.source_name if problem else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="source_team">Source Team</label>
+                        <input class="form-input" type="text" id="source_team" name="source_team" value="{{ problem.source_team if problem else '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Status</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="status">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="">Select status...</option>
+                            {% for status in statuses %}
+                            <option value="{{ status }}" {% if problem and problem.status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="closure_reason">Closure Reason</label>
+                        <select class="form-select" id="closure_reason" name="closure_reason">
+                            <option value="">None</option>
+                            {% for reason in closure_reasons %}
+                            <option value="{{ reason }}" {% if problem and problem.closure_reason == reason %}selected{% endif %}>{{ reason }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label" for="tags">Tags</label>
+                    <input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value="{% if problem and problem.tags %}{{ problem.tags | join(', ') }}{% endif %}">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">{% if problem %}Update Problem{% else %}Create Problem{% endif %}</button>
+                <a href="{{ url_for('problems.list') }}" class="btn btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

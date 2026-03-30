@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Scout Search: {{ query }}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title | truncate(30) }}</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('scout.list', problem_id=problem.id) }}">Scout</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">Search</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Scout Search</h1>
+</div>
+
+<form action="{{ url_for('scout.search', problem_id=problem.id) }}" method="GET" class="mb-6">
+    <div class="filter-bar">
+        <div class="filter-bar__search">
+            <input type="text" name="q" value="{{ query }}" class="form-input" placeholder="Search reports and findings...">
+        </div>
+        <button type="submit" class="btn btn--secondary btn--sm">Search</button>
+    </div>
+</form>
+
+{% if reports %}
+<p class="text-sm text-muted mb-4">Found results in <strong>{{ reports | length }}</strong> report{{ 's' if reports | length != 1 else '' }}.</p>
+
+{% for report in reports %}
+<div class="panel mb-4">
+    <div class="panel__header">
+        <h3><a href="{{ url_for('scout.detail', problem_id=problem.id, id=report.id) }}">{{ report.title }}</a></h3>
+        <span class="text-xs text-muted">{{ report.created_at.strftime('%Y-%m-%d') }}</span>
+    </div>
+    <div class="panel__body">
+        <p class="text-sm mb-3">{{ report.summary }}</p>
+
+        {% set ns = namespace(has_matches=false) %}
+        {% for finding in report.findings %}
+            {% if finding.id in matching_finding_ids %}
+                {% set ns.has_matches = true %}
+            {% endif %}
+        {% endfor %}
+
+        {% if ns.has_matches %}
+        <details open>
+            <summary class="font-medium text-sm mb-3" style="cursor: pointer;">Matching findings</summary>
+            <div class="link-list mt-2">
+                {% for finding in report.findings %}
+                    {% if finding.id in matching_finding_ids %}
+                    <div class="link-list-item">
+                        <div style="flex: 1; min-width: 0;">
+                            <strong class="text-sm">{{ finding.title }}</strong>
+                            <div class="flex gap-2 flex-wrap mt-2">
+                                <span class="badge badge--{% if finding.relevance == 'high' %}danger{% elif finding.relevance == 'medium' %}warning{% else %}success{% endif %}">{{ finding.relevance }}</span>
+                                <span class="tag">{{ finding.category }}</span>
+                            </div>
+                            <p class="text-xs text-muted mt-2">{{ finding.description[:150] }}{% if finding.description | length > 150 %}&hellip;{% endif %}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </details>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state__icon">&#128269;</div>
+        <h3 class="empty-state__title">No results found</h3>
+        <p class="empty-state__description">No reports or findings match "{{ query }}". Try a different search term.</p>
+        <a href="{{ url_for('scout.list', problem_id=problem.id) }}" class="btn btn--ghost">Back to Scout</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

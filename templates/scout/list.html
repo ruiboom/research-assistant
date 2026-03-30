@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Scout — {{ problem.title }}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title | truncate(30) }}</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">Scout</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Scout</h1>
+        <p class="page-subtitle">
+            {% if last_scout_date %}
+            Last scouted: {{ last_scout_date.strftime('%B %d, %Y at %H:%M') }}
+            {% else %}
+            No scout runs yet — run your first scan below.
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Run Scout -->
+<div class="card card--accent-purple mb-6" id="scout-controls">
+    <div class="card-header">
+        <h3>Run New Scout</h3>
+    </div>
+    <div class="card-body">
+        <p class="text-sm text-muted mb-4">Search the web for recent developments relevant to: <strong>{{ problem.title }}</strong></p>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="scout-range">Time range</label>
+                <select id="scout-range" class="form-select">
+                    <option value="week">Past week</option>
+                    <option value="fortnight">Past 2 weeks</option>
+                    <option value="month" selected>Past month</option>
+                    <option value="quarter">Past quarter</option>
+                    <option value="year">Past year</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="scout-topic">Additional focus (optional)</label>
+            <input type="text" id="scout-topic" class="form-input" placeholder="e.g. specific subtopics, areas to explore">
+        </div>
+        <button id="scout-run-btn" onclick="runScout()" class="btn btn--primary">Run Scout</button>
+
+        <div id="scout-status" class="hidden mt-4">
+            <div class="spinner"></div>
+            <span class="text-sm" style="margin-left: 8px;">Searching the web for recent developments... this may take 30-60 seconds.</span>
+        </div>
+        <div id="scout-error" class="hidden mt-4 toast toast--error" style="position:static;pointer-events:auto;min-width:auto;"></div>
+        <div id="scout-success" class="hidden mt-4 toast toast--success" style="position:static;pointer-events:auto;min-width:auto;"></div>
+    </div>
+</div>
+
+<!-- Search -->
+<form action="{{ url_for('scout.search', problem_id=problem.id) }}" method="GET" class="mb-6">
+    <div class="filter-bar">
+        <div class="filter-bar__search">
+            <input type="text" name="q" class="form-input" placeholder="Search reports and findings...">
+        </div>
+        <button type="submit" class="btn btn--secondary btn--sm">Search</button>
+    </div>
+</form>
+
+<!-- Report Index -->
+{% if reports %}
+<h3 class="mb-4">Reports</h3>
+<div class="item-card-list">
+    {% for report in reports %}
+    <div class="item-card">
+        <div class="item-card__main">
+            <a href="{{ url_for('scout.detail', problem_id=problem.id, id=report.id) }}" class="item-card__title">{{ report.title }}</a>
+            <div class="item-card__meta">
+                <span class="text-xs text-muted">{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                <span class="badge badge--neutral">{{ report.findings | length }} finding{{ 's' if report.findings | length != 1 else '' }}</span>
+            </div>
+        </div>
+        <div class="item-card__side">
+            {% if report.status == 'complete' %}
+            <span class="badge badge--success">{{ report.status }}</span>
+            {% elif report.status == 'running' %}
+            <span class="badge badge--warning">{{ report.status }}</span>
+            {% else %}
+            <span class="badge badge--danger">{{ report.status }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state__icon">&#128301;</div>
+        <h3 class="empty-state__title">No reports yet</h3>
+        <p class="empty-state__description">Run your first scout above to discover the latest developments.</p>
+    </div>
+</div>
+{% endif %}
+
+<script>
+var problemId = {{ problem.id }};
+
+async function runScout() {
+    var btn = document.getElementById('scout-run-btn');
+    var status = document.getElementById('scout-status');
+    var errorDiv = document.getElementById('scout-error');
+    var successDiv = document.getElementById('scout-success');
+    var topic = document.getElementById('scout-topic').value.trim();
+    var range = document.getElementById('scout-range').value;
+
+    btn.disabled = true;
+    status.classList.remove('hidden');
+    errorDiv.classList.add('hidden');
+    successDiv.classList.add('hidden');
+
+    try {
+        var res = await fetch('/problems/' + problemId + '/scout/run', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({topic: topic || null, range: range}),
+        });
+        var data = await res.json();
+
+        status.classList.add('hidden');
+
+        if (!res.ok) {
+            errorDiv.textContent = data.error || 'Scout failed.';
+            errorDiv.classList.remove('hidden');
+            btn.disabled = false;
+            return;
+        }
+
+        successDiv.innerHTML = 'Scout complete! Found <strong>' + data.findings_count +
+            '</strong> developments. <a href="/problems/' + problemId + '/scout/' + data.report_id + '">View report &rarr;</a>';
+        successDiv.classList.remove('hidden');
+        setTimeout(function() { location.reload(); }, 2000);
+    } catch (e) {
+        status.classList.add('hidden');
+        errorDiv.textContent = 'Network error: ' + e.message;
+        errorDiv.classList.remove('hidden');
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

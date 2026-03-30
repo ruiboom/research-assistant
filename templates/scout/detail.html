@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.title }} — Scout Report{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title | truncate(30) }}</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('scout.list', problem_id=problem.id) }}">Scout</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{{ report.title | truncate(40) }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1>{{ report.title }}</h1>
+    <div class="meta-strip">
+        <span class="text-sm text-muted">{{ report.created_at.strftime('%B %d, %Y at %H:%M') }}</span>
+        <span class="tag">{{ report.search_query }}</span>
+        {% if report.status == 'complete' %}
+        <span class="badge badge--success">{{ report.status }}</span>
+        {% elif report.status == 'running' %}
+        <span class="badge badge--warning">{{ report.status }}</span>
+        {% else %}
+        <span class="badge badge--danger">{{ report.status }}</span>
+        {% endif %}
+    </div>
+</div>
+
+{% if report.summary %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Summary</h3></div>
+    <div class="panel__body">
+        <p>{{ report.summary }}</p>
+    </div>
+</div>
+{% endif %}
+
+<h3 class="mb-4">Findings ({{ report.findings | length }})</h3>
+
+{% for finding in report.findings %}
+<div class="panel mb-4 scout-finding" id="finding-{{ finding.id }}">
+    <div class="panel__body">
+        <h4 class="mb-2">{{ finding.title }}</h4>
+        <div class="flex gap-2 flex-wrap items-center mb-3">
+            <span class="badge badge--{% if finding.relevance == 'high' %}danger{% elif finding.relevance == 'medium' %}warning{% else %}success{% endif %}">{{ finding.relevance }}</span>
+            <span class="tag">{{ finding.category }}</span>
+            <span class="tag">{{ finding.maturity_estimate }}</span>
+        </div>
+        <p class="text-sm mb-3">{{ finding.description }}</p>
+
+        {% if finding.source_url %}
+        <p class="text-sm mb-3">
+            <a href="{{ finding.source_url }}" target="_blank" rel="noopener">{{ finding.source_title or finding.source_url }}</a>
+        </p>
+        {% endif %}
+
+        {% if finding.tags %}
+        <div class="flex gap-2 flex-wrap mb-3">
+            {% for tag in finding.tags %}
+            <span class="tag">{{ tag }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div id="radar-action-{{ finding.id }}">
+            {% if finding.radar_item_id %}
+            <span class="badge badge--success">On Radar</span>
+            <a href="{{ url_for('radar.detail', problem_id=problem.id, id=finding.radar_item_id) }}" class="text-sm">View radar item &rarr;</a>
+            {% else %}
+            <button onclick="addToRadar({{ finding.id }})" class="btn btn--secondary btn--sm">+ Add to Radar</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if not report.findings %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state__icon">&#128269;</div>
+        <h3 class="empty-state__title">No findings</h3>
+        <p class="empty-state__description">This report contains no findings.</p>
+    </div>
+</div>
+{% endif %}
+
+<script>
+var problemId = {{ problem.id }};
+
+async function addToRadar(findingId) {
+    var container = document.getElementById('radar-action-' + findingId);
+    var btn = container.querySelector('button');
+    if (btn) btn.disabled = true;
+
+    try {
+        var res = await fetch('/problems/' + problemId + '/scout/finding/' + findingId + '/add-to-radar', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+        });
+        var data = await res.json();
+
+        if (!res.ok) {
+            alert(data.error || 'Failed to add to radar.');
+            if (btn) btn.disabled = false;
+            return;
+        }
+
+        container.innerHTML =
+            '<span class="badge badge--success">On Radar</span> ' +
+            '<a href="/problems/' + problemId + '/radar/' + data.radar_item_id + '" class="text-sm">View radar item &rarr;</a>';
+    } catch (e) {
+        alert('Network error: ' + e.message);
+        if (btn) btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

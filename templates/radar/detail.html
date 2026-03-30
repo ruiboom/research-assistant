@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.name }} — Radar{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title | truncate(30) }}</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('radar.list', problem_id=problem.id) }}">Radar</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{{ item.name | truncate(40) }}</span>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('radar.edit', problem_id=problem.id, id=item.id) }}" class="btn btn--secondary btn--sm">Edit</a>
+<a href="{{ url_for('radar.list', problem_id=problem.id) }}" class="btn btn--ghost btn--sm">Back to Radar</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1>{{ item.name }}</h1>
+    {% if item.summary %}
+    <p class="text-muted mt-2">{{ item.summary }}</p>
+    {% endif %}
+    <div class="meta-strip">
+        <span class="tag">{{ item.category }}</span>
+        <span class="badge badge--primary">{{ item.status }}</span>
+        <span class="badge badge--neutral">{{ item.maturity }}</span>
+        <span class="badge badge--{% if item.relevance == 'High' %}danger{% elif item.relevance == 'Medium' %}warning{% else %}neutral{% endif %}">{{ item.relevance }} relevance</span>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Details</h3></div>
+    <div class="panel__body">
+        <div class="meta-grid">
+            <div class="meta-item">
+                <span class="meta-label">Date Spotted</span>
+                <span class="meta-value">{{ item.date_spotted.strftime('%Y-%m-%d') if item.date_spotted else 'N/A' }}</span>
+            </div>
+            {% if item.source_url %}
+            <div class="meta-item">
+                <span class="meta-label">Source</span>
+                <span class="meta-value"><a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">{{ item.source_url | truncate(50) }}</a></span>
+            </div>
+            {% endif %}
+            {% if item.notes %}
+            <div class="meta-item" style="grid-column: 1 / -1;">
+                <span class="meta-label">Notes</span>
+                <span class="meta-value">{{ item.notes }}</span>
+            </div>
+            {% endif %}
+            {% if item.tags %}
+            <div class="meta-item">
+                <span class="meta-label">Tags</span>
+                <span class="meta-value">
+                    {% for tag in item.tags %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if item.investigations %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Linked Investigations</h3></div>
+    <div class="panel__body">
+        <div class="link-list">
+            {% for investigation in item.investigations %}
+            <div class="link-list-item">
+                <a href="{{ url_for('investigations.detail', id=investigation.id) }}">{{ investigation.name }}</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Comments</h3></div>
+    <div class="panel__body">
+        {% if item.comments %}
+        <div class="comment-thread mb-4">
+            {% for comment in item.comments %}
+            <div class="comment-item">
+                <div class="comment-avatar">{{ comment.author[0] | upper if comment.author else '?' }}</div>
+                <div class="comment-body">
+                    <div class="comment-header">
+                        <span class="comment-author">{{ comment.author }}</span>
+                        <span class="comment-time">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    </div>
+                    <p class="comment-text">{{ comment.text }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-muted mb-4">No comments yet.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('comments.add') }}">
+            <input type="hidden" name="entity_type" value="radar_item">
+            <input type="hidden" name="entity_id" value="{{ item.id }}">
+            <div class="form-group">
+                <textarea name="text" class="form-textarea" placeholder="Write a comment..." required rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">Post Comment</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

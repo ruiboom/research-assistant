@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}{% if investigation %}Update Investigation{% else %}Create Investigation{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/investigations/">Investigations</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{% if investigation %}Edit{% else %}Create{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if investigation %}Update Investigation{% else %}Create Investigation{% endif %}</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+
+            <div class="form-section">
+                <div class="form-section-title">Overview</div>
+                <div class="form-group">
+                    <label class="form-label" for="title">Title</label>
+                    <input class="form-input" type="text" id="title" name="title" value="{{ investigation.title if investigation else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="hypothesis">Hypothesis</label>
+                    <textarea class="form-textarea" id="hypothesis" name="hypothesis">{{ investigation.hypothesis if investigation else '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Research</div>
+                <div class="form-group">
+                    <label class="form-label" for="approach">Approach</label>
+                    <textarea class="form-textarea" id="approach" name="approach">{{ investigation.approach if investigation else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="findings">Findings</label>
+                    <textarea class="form-textarea" id="findings" name="findings">{{ investigation.findings if investigation else '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Assessment</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="status">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="">Select status...</option>
+                            {% for status in statuses %}
+                            <option value="{{ status }}" {% if investigation and investigation.status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="recommendation">Recommendation</label>
+                        <select class="form-select" id="recommendation" name="recommendation">
+                            <option value="">None</option>
+                            {% for rec in recommendations %}
+                            <option value="{{ rec }}" {% if investigation and investigation.recommendation == rec %}selected{% endif %}>{{ rec }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="effort_estimate">Effort Estimate</label>
+                    <select class="form-select" id="effort_estimate" name="effort_estimate">
+                        <option value="">None</option>
+                        {% for estimate in effort_estimates %}
+                        <option value="{{ estimate }}" {% if investigation and investigation.effort_estimate == estimate %}selected{% endif %}>{{ estimate }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Timeline</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="owner">Owner</label>
+                        <input class="form-input" type="text" id="owner" name="owner" value="{{ investigation.owner if investigation else '' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="start_date">Start Date</label>
+                        <input class="form-input" type="date" id="start_date" name="start_date" value="{{ investigation.start_date if investigation else '' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="end_date">End Date</label>
+                    <input class="form-input" type="date" id="end_date" name="end_date" value="{{ investigation.end_date if investigation else '' }}">
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label" for="tags">Tags</label>
+                    <input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value="{{ investigation.tags|join(', ') if investigation and investigation.tags else '' }}">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">{% if investigation %}Update Investigation{% else %}Create Investigation{% endif %}</button>
+                <a href="{{ url_for('investigations.list') }}" class="btn btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

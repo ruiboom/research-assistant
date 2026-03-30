@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}{{ investigation.title }}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/investigations/">Investigations</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{{ investigation.title | truncate(40) }}</span>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('investigations.edit', id=investigation.id) }}" class="btn btn--secondary btn--sm">Edit</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1>{{ investigation.title }}</h1>
+    <div class="meta-strip">
+        <span class="badge badge--{% if investigation.status == 'Active' %}primary{% elif investigation.status == 'Completed' %}success{% else %}neutral{% endif %}">{{ investigation.status }}</span>
+        {% if investigation.recommendation %}
+        <span class="badge badge--orange">{{ investigation.recommendation }}</span>
+        {% endif %}
+        {% if investigation.owner %}
+        <span class="text-sm text-muted">Owner: {{ investigation.owner }}</span>
+        {% endif %}
+        {% if investigation.effort_estimate %}
+        <span class="badge badge--neutral">{{ investigation.effort_estimate }}</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Research</h3></div>
+    <div class="panel__body">
+        <div class="meta-grid">
+            <div class="meta-item" style="grid-column: 1 / -1;">
+                <span class="meta-label">Hypothesis</span>
+                <span class="meta-value">{{ investigation.hypothesis or '—' }}</span>
+            </div>
+            <div class="meta-item" style="grid-column: 1 / -1;">
+                <span class="meta-label">Approach</span>
+                <span class="meta-value">{{ investigation.approach or '—' }}</span>
+            </div>
+            <div class="meta-item" style="grid-column: 1 / -1;">
+                <span class="meta-label">Findings</span>
+                <span class="meta-value">{{ investigation.findings or '—' }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Timeline & Details</h3></div>
+    <div class="panel__body">
+        <div class="meta-grid">
+            <div class="meta-item">
+                <span class="meta-label">Start Date</span>
+                <span class="meta-value">{{ investigation.start_date or '—' }}</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">End Date</span>
+                <span class="meta-value">{{ investigation.end_date or '—' }}</span>
+            </div>
+            {% if investigation.tags %}
+            <div class="meta-item">
+                <span class="meta-label">Tags</span>
+                <span class="meta-value">
+                    {% for tag in investigation.tags %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if investigation.artifacts %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Artifacts</h3></div>
+    <div class="panel__body">
+        <div class="link-list">
+            {% for artifact in investigation.artifacts %}
+            <div class="link-list-item">
+                <a href="{{ artifact.url }}">{{ artifact.label }}</a>
+                <span class="tag">{{ artifact.type }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="section-grid mb-4">
+    <div class="panel">
+        <div class="panel__header"><h3>Linked Problems</h3></div>
+        <div class="panel__body">
+            {% if investigation.problems %}
+            <div class="link-list mb-4">
+                {% for problem in investigation.problems %}
+                <div class="link-list-item">
+                    <a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title }}</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-muted mb-4">No linked problems.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('investigations.link_problem', id=investigation.id) }}" class="form-inline">
+                <div class="form-group">
+                    <select name="problem_id" class="form-select" required>
+                        <option value="">Select problem...</option>
+                        {% for problem in available_problems %}
+                        <option value="{{ problem.id }}">{{ problem.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm">Link</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel__header"><h3>Linked Radar Items</h3></div>
+        <div class="panel__body">
+            {% if investigation.radar_items %}
+            <div class="link-list mb-4">
+                {% for radar_item in investigation.radar_items %}
+                <div class="link-list-item">
+                    <a href="{{ url_for('radar.detail', id=radar_item.id) }}">{{ radar_item.name }}</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-muted mb-4">No linked radar items.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('investigations.link_radar_item', id=investigation.id) }}" class="form-inline">
+                <div class="form-group">
+                    <select name="radar_item_id" class="form-select" required>
+                        <option value="">Select radar item...</option>
+                        {% for radar_item in available_radar_items %}
+                        <option value="{{ radar_item.id }}">{{ radar_item.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn--secondary btn--sm">Link</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if investigation.prototypes %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Spawned Prototypes</h3></div>
+    <div class="panel__body">
+        <div class="link-list">
+            {% for prototype in investigation.prototypes %}
+            <div class="link-list-item">
+                <a href="{{ url_for('prototypes.detail', id=prototype.id) }}">{{ prototype.title }}</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Comments</h3></div>
+    <div class="panel__body">
+        {% if comments %}
+        <div class="comment-thread mb-4">
+            {% for comment in comments %}
+            <div class="comment-item">
+                <div class="comment-avatar">{{ comment.author[0] | upper if comment.author else '?' }}</div>
+                <div class="comment-body">
+                    <div class="comment-header">
+                        <span class="comment-author">{{ comment.author }}</span>
+                        <span class="comment-time">{{ comment.created_at }}</span>
+                    </div>
+                    <p class="comment-text">{{ comment.content }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-muted mb-4">No comments yet.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('comments.add') }}">
+            <input type="hidden" name="entity_type" value="investigation">
+            <input type="hidden" name="entity_id" value="{{ investigation.id }}">
+            <div class="form-group">
+                <textarea name="content" class="form-textarea" placeholder="Write a comment..." required rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">Post Comment</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

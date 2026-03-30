@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ prototype.name }}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/prototypes/">Prototypes</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{{ prototype.name | truncate(40) }}</span>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('prototypes.edit', id=prototype.id) }}" class="btn btn--secondary btn--sm">Edit</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1>{{ prototype.name }}</h1>
+    <div class="meta-strip">
+        <span class="badge badge--primary">{{ prototype.stage }}</span>
+        <span class="badge badge--{% if prototype.handoff_status == 'Ready' %}success{% elif prototype.handoff_status == 'In Progress' %}warning{% else %}neutral{% endif %}">{{ prototype.handoff_status or 'No status' }}</span>
+        {% if prototype.owner %}
+        <span class="text-sm text-muted">Owner: {{ prototype.owner }}</span>
+        {% endif %}
+        {% if prototype.target_team %}
+        <span class="tag">{{ prototype.target_team }}</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Overview</h3></div>
+    <div class="panel__body">
+        <div class="meta-grid">
+            <div class="meta-item" style="grid-column: 1 / -1;">
+                <span class="meta-label">Description</span>
+                <span class="meta-value">{{ prototype.description or '—' }}</span>
+            </div>
+            <div class="meta-item" style="grid-column: 1 / -1;">
+                <span class="meta-label">Acceptance Criteria</span>
+                <span class="meta-value">{{ prototype.acceptance_criteria or '—' }}</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Start Date</span>
+                <span class="meta-value">{{ prototype.start_date or '—' }}</span>
+            </div>
+            {% if prototype.demo_url %}
+            <div class="meta-item">
+                <span class="meta-label">Demo URL</span>
+                <span class="meta-value"><a href="{{ prototype.demo_url }}" target="_blank">{{ prototype.demo_url | truncate(50) }}</a></span>
+            </div>
+            {% endif %}
+            {% if prototype.repo_url %}
+            <div class="meta-item">
+                <span class="meta-label">Repository</span>
+                <span class="meta-value"><a href="{{ prototype.repo_url }}" target="_blank">{{ prototype.repo_url | truncate(50) }}</a></span>
+            </div>
+            {% endif %}
+            {% if prototype.tech_stack %}
+            <div class="meta-item">
+                <span class="meta-label">Tech Stack</span>
+                <span class="meta-value">
+                    {% for tech in prototype.tech_stack %}
+                    <span class="tag">{{ tech }}</span>
+                    {% endfor %}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if prototype.investigation_id %}
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Linked Investigation</h3></div>
+    <div class="panel__body">
+        <div class="link-list-item">
+            <a href="{{ url_for('investigations.detail', id=prototype.investigation_id) }}">View Investigation</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Linked Problems</h3></div>
+    <div class="panel__body">
+        {% if prototype.problems %}
+        <div class="link-list mb-4">
+            {% for problem in prototype.problems %}
+            <div class="link-list-item">
+                <a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title }}</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-muted mb-4">No linked problems.</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('prototypes.link_problem', id=prototype.id) }}" class="form-inline">
+            <div class="form-group">
+                <select name="problem_id" class="form-select" required>
+                    <option value="">Select problem...</option>
+                    {% for problem in available_problems %}
+                    <option value="{{ problem.id }}">{{ problem.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">Link</button>
+        </form>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Decision Log</h3></div>
+    <div class="panel__body">
+        {% if prototype.decision_log %}
+        <table class="data-table mb-4">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Decision</th>
+                    <th>Rationale</th>
+                    <th>Made By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for decision in prototype.decision_log %}
+                <tr>
+                    <td>{{ decision.date }}</td>
+                    <td>{{ decision.decision }}</td>
+                    <td>{{ decision.rationale }}</td>
+                    <td>{{ decision.made_by }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-sm text-muted mb-4">No decisions recorded.</p>
+        {% endif %}
+
+        <h4 class="mb-3">Add Decision</h4>
+        <form method="post" action="{{ url_for('prototypes.add_decision', id=prototype.id) }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="date">Date</label>
+                    <input class="form-input" type="date" id="date" name="date" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="made_by">Made By</label>
+                    <input class="form-input" type="text" id="made_by" name="made_by" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="decision">Decision</label>
+                <input class="form-input" type="text" id="decision" name="decision" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="rationale">Rationale</label>
+                <textarea class="form-textarea" id="rationale" name="rationale" required rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">Add Decision</button>
+        </form>
+    </div>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel__header"><h3>Comments</h3></div>
+    <div class="panel__body">
+        {% if comments %}
+        <div class="comment-thread mb-4">
+            {% for comment in comments %}
+            <div class="comment-item">
+                <div class="comment-avatar">{{ comment.author[0] | upper if comment.author else '?' }}</div>
+                <div class="comment-body">
+                    <div class="comment-header">
+                        <span class="comment-author">{{ comment.author }}</span>
+                        <span class="comment-time">{{ comment.created_at }}</span>
+                    </div>
+                    <p class="comment-text">{{ comment.content }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-muted mb-4">No comments yet.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('comments.add') }}">
+            <input type="hidden" name="entity_type" value="prototype">
+            <input type="hidden" name="entity_id" value="{{ prototype.id }}">
+            <div class="form-group">
+                <textarea name="content" class="form-textarea" placeholder="Write a comment..." required rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--sm">Post Comment</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

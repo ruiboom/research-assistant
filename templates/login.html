@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Login — R&D Manager{% endblock %}
+
+{% block content %}
+<div class="auth-card card">
+    <div class="card-body">
+        <div class="auth-brand">
+            <svg width="40" height="40" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="28" height="28" rx="6" fill="#2563eb"/>
+                <path d="M8 10h4v8H8zM14 8h4v10h-4zM20 12h4v6h-4z" fill="white" opacity="0.9"/>
+            </svg>
+            <h1>R&D Manager</h1>
+            <p>Sign in to your account</p>
+        </div>
+
+        <form method="post" action="/auth/login">
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-input" type="text" id="username" name="username" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-input" type="password" id="password" name="password" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary btn--full">Sign in</button>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            Don't have an account? <a href="/auth/register">Create one</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}{% if item %}Edit Radar Item{% else %}Add Radar Item{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="/problems/">Problems</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('problems.detail', id=problem.id) }}">{{ problem.title | truncate(30) }}</a>
+<span class="breadcrumbs-separator">/</span>
+<a href="{{ url_for('radar.list', problem_id=problem.id) }}">Radar</a>
+<span class="breadcrumbs-separator">/</span>
+<span class="breadcrumbs-current">{% if item %}Edit{% else %}Add New{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if item %}Edit Radar Item{% else %}Add New Radar Item{% endif %}</h1>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="{% if item %}{{ url_for('radar.update', problem_id=problem.id, id=item.id) }}{% else %}{{ url_for('radar.create', problem_id=problem.id) }}{% endif %}">
+
+            <div class="form-section">
+                <div class="form-section-title">Basic Information</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="name">Name *</label>
+                        <input class="form-input" type="text" id="name" name="name" value="{{ item.name if item else '' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="category">Category *</label>
+                        <input class="form-input" type="text" id="category" name="category" list="category-list" value="{{ item.category if item else '' }}" placeholder="Type or select a category..." required>
+                        <datalist id="category-list">
+                            {% for category in categories %}
+                            <option value="{{ category }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="summary">Summary</label>
+                    <textarea class="form-textarea" id="summary" name="summary" placeholder="Brief description of the item or trend">{{ item.summary if item else '' }}</textarea>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Assessment</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="maturity">Maturity *</label>
+                        <select class="form-select" id="maturity" name="maturity" required>
+                            <option value="">Select maturity...</option>
+                            {% for maturity in maturity_levels %}
+                            <option value="{{ maturity }}" {% if item and item.maturity == maturity %}selected{% endif %}>{{ maturity }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="relevance">Relevance *</label>
+                        <select class="form-select" id="relevance" name="relevance" required>
+                            <option value="">Select relevance...</option>
+                            {% for relevance in relevance_levels %}
+                            <option value="{{ relevance }}" {% if item and item.relevance == relevance %}selected{% endif %}>{{ relevance }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="status">Status *</label>
+                    <select class="form-select" id="status" name="status" required>
+                        <option value="">Select status...</option>
+                        {% for status in statuses %}
+                        <option value="{{ status }}" {% if item and item.status == status %}selected{% endif %}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Source</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="source_url">Source URL</label>
+                        <input class="form-input" type="url" id="source_url" name="source_url" value="{{ item.source_url if item else '' }}" placeholder="https://example.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="date_spotted">Date Spotted</label>
+                        <input class="form-input" type="date" id="date_spotted" name="date_spotted" value="{% if item and item.date_spotted %}{{ item.date_spotted.strftime('%Y-%m-%d') }}{% endif %}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Additional</div>
+                <div class="form-group">
+                    <label class="form-label" for="notes">Notes</label>
+                    <textarea class="form-textarea" id="notes" name="notes" placeholder="Additional notes and observations">{{ item.notes if item else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="tags">Tags</label>
+                    <input class="form-input" type="text" id="tags" name="tags" value="{{ item.tags if item else '' }}" placeholder="Comma-separated tags">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">{% if item %}Update Radar Item{% else %}Add to Radar{% endif %}</button>
+                <a href="{{ url_for('radar.list', problem_id=problem.id) }}" class="btn btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

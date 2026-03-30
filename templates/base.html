@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>{% block title %}R&D Manager{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+{% set is_authenticated = current_user and current_user.is_authenticated %}
+
+{% if is_authenticated %}
+<div class="app-layout" id="app-layout">
+    <aside class="app-sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="28" height="28" rx="6" fill="#2563eb"/>
+                <path d="M8 10h4v8H8zM14 8h4v10h-4zM20 12h4v6h-4z" fill="white" opacity="0.9"/>
+            </svg>
+            <span class="sidebar-brand-text">R&D Manager</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Main</div>
+            <a href="/" class="nav-item {% if request.path == '/' %}nav-item--active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+                Dashboard
+            </a>
+
+            <div class="sidebar-section-label">Pipeline</div>
+            <a href="/problems/" class="nav-item {% if request.path.startswith('/problems') %}nav-item--active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                Problems
+            </a>
+            <!-- Radar and Scout are accessed through individual Problems -->
+
+            <div class="sidebar-section-label">Delivery</div>
+            <a href="/investigations/" class="nav-item {% if request.path.startswith('/investigations') %}nav-item--active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+                Investigations
+            </a>
+            <a href="/prototypes/" class="nav-item {% if request.path.startswith('/prototypes') %}nav-item--active{% endif %}">
+                <svg class="nav-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+                Prototypes
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar">{{ current_user.username[0] | upper }}</div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">{{ current_user.username }}</div>
+                    <div class="sidebar-user-action"><a href="/auth/logout">Sign out</a></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="page-topbar">
+            <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+            </button>
+            <div class="breadcrumbs">
+                {% block breadcrumbs %}{% endblock %}
+            </div>
+            <div class="topbar-actions">
+                {% block page_actions %}{% endblock %}
+            </div>
+        </header>
+
+        <main class="page-content">
+{% endif %}
+
+{% if not is_authenticated %}
+<div class="auth-container">
+{% endif %}
+
+{% block content %}{% endblock %}
+
+{% if not is_authenticated %}
+</div>
+{% endif %}
+
+{% if is_authenticated %}
+        </main>
+    </div>
+</div>
+{% endif %}
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+/* Toast notifications from flash messages */
+(function() {
+    var flashes = [
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                { category: "{{ category }}", message: "{{ message | e }}" }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        {% endwith %}
+    ];
+    var container = document.getElementById('toast-container');
+    flashes.forEach(function(flash) {
+        var cls = 'toast';
+        if (flash.category === 'error') cls += ' toast--error';
+        else if (flash.category === 'success') cls += ' toast--success';
+        else cls += ' toast--info';
+        var el = document.createElement('div');
+        el.className = cls;
+        el.innerHTML = '<span>' + flash.message + '</span><button class="toast-dismiss" onclick="dismissToast(this)">&times;</button>';
+        container.appendChild(el);
+        setTimeout(function() {
+            el.classList.add('toast-out');
+            setTimeout(function() { el.remove(); }, 200);
+        }, 5000);
+    });
+})();
+
+function dismissToast(btn) {
+    var toast = btn.parentElement;
+    toast.classList.add('toast-out');
+    setTimeout(function() { toast.remove(); }, 200);
+}
+
+/* Sidebar toggle */
+function toggleSidebar() {
+    var layout = document.getElementById('app-layout');
+    if (!layout) return;
+    if (window.innerWidth <= 768) {
+        layout.classList.toggle('sidebar-open');
+    } else {
+        layout.classList.toggle('sidebar-collapsed');
+        localStorage.setItem('sidebar-collapsed', layout.classList.contains('sidebar-collapsed'));
+    }
+}
+
+/* Restore sidebar state */
+(function() {
+    if (window.innerWidth > 768 && localStorage.getItem('sidebar-collapsed') === 'true') {
+        var layout = document.getElementById('app-layout');
+        if (layout) layout.classList.add('sidebar-collapsed');
+    }
+})();
+</script>
+</body>
+</html>

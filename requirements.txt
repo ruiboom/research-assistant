@@ -1,0 +1,8 @@
+Flask==3.1.0
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+anthropic>=0.42.0
+python-pptx>=0.6.21
+pytest==8.3.4
+pytest-asyncio>=0.23.0
+notebooklm-py[browser]==0.3.3

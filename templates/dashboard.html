@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — R&D Manager{% endblock %}
+
+{% block breadcrumbs %}
+<span class="breadcrumbs-current">Dashboard</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="page-subtitle">Overview of your R&D pipeline</p>
+    </div>
+</div>
+
+{% if stats %}
+<div class="stats-grid">
+    <div class="stat-card stat-card--blue">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Problems</span>
+        </div>
+        <div class="stat-card__value">{{ stats.get('problems_total', 0) }}</div>
+        <div class="stat-card__breakdown">
+            <span class="badge badge--primary">New {{ stats.get('problems_new', 0) }}</span>
+            <span class="badge badge--purple">Triaged {{ stats.get('problems_triaged', 0) }}</span>
+            <span class="badge badge--warning">Investigating {{ stats.get('problems_investigating', 0) }}</span>
+        </div>
+    </div>
+
+    <div class="stat-card stat-card--purple">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Radar</span>
+        </div>
+        <div class="stat-card__value">{{ stats.get('radar_total', 0) }}</div>
+        <div class="stat-card__breakdown">
+            <span class="badge badge--primary">Tracked {{ stats.get('radar_tracked', 0) }}</span>
+            <span class="badge badge--warning">Active {{ stats.get('radar_active', 0) }}</span>
+        </div>
+    </div>
+
+    <div class="stat-card stat-card--orange">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Investigations</span>
+        </div>
+        <div class="stat-card__value">{{ stats.get('investigations_total', 0) }}</div>
+        <div class="stat-card__breakdown">
+            <span class="badge badge--warning">In Progress {{ stats.get('investigations_active', 0) }}</span>
+            <span class="badge badge--neutral">Completed {{ stats.get('investigations_completed', 0) }}</span>
+        </div>
+    </div>
+
+    <div class="stat-card stat-card--green">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Prototypes</span>
+        </div>
+        <div class="stat-card__value">{{ stats.get('prototypes_total', 0) }}</div>
+        <div class="stat-card__breakdown">
+            <span class="badge badge--primary">Active {{ stats.get('prototypes_active', 0) }}</span>
+            <span class="badge badge--neutral">Archived {{ stats.get('prototypes_archived', 0) }}</span>
+        </div>
+    </div>
+
+    {% if stats.scout %}
+    <div class="stat-card stat-card--purple">
+        <div class="stat-card__header">
+            <span class="stat-card__title">Scout</span>
+        </div>
+        <div class="stat-card__value">{{ stats.scout.total_findings }}</div>
+        <div class="stat-card__breakdown">
+            <span class="text-sm text-muted">{{ stats.scout.total_reports }} report{{ 's' if stats.scout.total_reports != 1 else '' }}</span>
+            {% if stats.scout.last_run %}
+                <span class="text-sm text-muted">Last: {{ stats.scout.last_run.created_at.strftime('%b %d') }}</span>
+            {% endif %}
+        </div>
+        <span class="text-xs text-muted">Access scout via individual problems</span>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="section-grid">
+    {% if recent_problems %}
+    <div class="panel">
+        <div class="panel__header">
+            <h3>Recent Problems</h3>
+            <a href="/problems/" class="btn btn--ghost btn--sm">View all &rarr;</a>
+        </div>
+        <div class="panel__body">
+            <div class="item-card-list">
+                {% for problem in recent_problems %}
+                <div class="item-card">
+                    <div class="item-card__main">
+                        <a href="/problems/{{ problem.id }}" class="item-card__title">{{ problem.title }}</a>
+                        <div class="item-card__meta">
+                            <span class="badge badge--{% if problem.status == 'New' %}primary{% elif problem.status == 'Triaged' %}purple{% elif problem.status == 'Investigating' %}warning{% elif problem.status == 'Prototyping' %}primary{% else %}neutral{% endif %}">{{ problem.status }}</span>
+                            {% if problem.priority %}
+                            <span class="badge badge--{% if problem.priority == 'High' %}danger{% elif problem.priority == 'Medium' %}warning{% else %}success{% endif %}">{{ problem.priority }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if recent_investigations %}
+    <div class="panel">
+        <div class="panel__header">
+            <h3>Recent Investigations</h3>
+            <a href="/investigations/" class="btn btn--ghost btn--sm">View all &rarr;</a>
+        </div>
+        <div class="panel__body">
+            <div class="item-card-list">
+                {% for investigation in recent_investigations %}
+                <div class="item-card">
+                    <div class="item-card__main">
+                        <a href="/investigations/{{ investigation.id }}" class="item-card__title">{{ investigation.title }}</a>
+                        <div class="item-card__meta">
+                            <span class="badge badge--{% if investigation.status == 'Active' %}primary{% elif investigation.status == 'Completed' %}success{% else %}neutral{% endif %}">{{ investigation.status }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if recent_prototypes %}
+    <div class="panel">
+        <div class="panel__header">
+            <h3>Recent Prototypes</h3>
+            <a href="/prototypes/" class="btn btn--ghost btn--sm">View all &rarr;</a>
+        </div>
+        <div class="panel__body">
+            <div class="item-card-list">
+                {% for prototype in recent_prototypes %}
+                <div class="item-card">
+                    <div class="item-card__main">
+                        <a href="/prototypes/{{ prototype.id }}" class="item-card__title">{{ prototype.name }}</a>
+                        <div class="item-card__meta">
+                            <span class="badge badge--{% if prototype.status == 'Active' %}primary{% elif prototype.status == 'Completed' %}success{% else %}neutral{% endif %}">{{ prototype.status }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if not stats and not recent_problems and not recent_investigations and not recent_prototypes %}
+<div class="empty-state">
+    <div class="empty-state__icon">&#128640;</div>
+    <h3 class="empty-state__title">Welcome to R&D Manager</h3>
+    <p class="empty-state__description">Start by logging problems your team faces, tracking technologies on the radar, or running an AI scout to discover trends.</p>
+    <a href="/problems/" class="btn btn--primary">Get started</a>
+</div>
+{% endif %}
+{% endblock %}

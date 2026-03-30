@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Problem Pipeline{% endblock %}
+
+{% block breadcrumbs %}
+<span class="breadcrumbs-current">Problems</span>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('problems.new') }}" class="btn btn--primary">+ New Problem</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Problem Pipeline</h1>
+        <p class="page-subtitle">{{ problems | length }} problem{{ 's' if problems | length != 1 else '' }} total</p>
+    </div>
+</div>
+
+<form method="get" action="{{ url_for('problems.list') }}">
+    <div class="filter-bar">
+        <select name="status" class="form-select" style="width: auto; min-width: 140px;">
+            <option value="">All Statuses</option>
+            {% for status in statuses %}
+            <option value="{{ status }}" {% if request.args.get('status') == status %}selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="category" class="form-select" style="width: auto; min-width: 150px;">
+            <option value="">All Categories</option>
+            {% for category in categories %}
+            <option value="{{ category }}" {% if request.args.get('category') == category %}selected{% endif %}>{{ category }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
+    </div>
+</form>
+
+{% if problems %}
+<div class="item-card-list">
+    {% for problem in problems %}
+    <div class="item-card">
+        <div class="item-card__main">
+            <a href="{{ url_for('problems.detail', id=problem.id) }}" class="item-card__title">{{ problem.title }}</a>
+            <div class="item-card__meta">
+                <span class="badge badge--{% if problem.status == 'New' %}primary{% elif problem.status == 'Triaged' %}purple{% elif problem.status == 'Investigating' %}warning{% elif problem.status == 'Prototyping' %}primary{% elif problem.status == 'Closed' %}neutral{% else %}neutral{% endif %}">{{ problem.status }}</span>
+                <span class="tag">{{ problem.category }}</span>
+            </div>
+        </div>
+        <div class="item-card__side">
+            <span class="badge badge--{% if problem.impact == 'High' %}danger{% elif problem.impact == 'Medium' %}warning{% else %}success{% endif %}">{{ problem.impact }}</span>
+            {% if problem.priority_score %}
+            <span class="text-sm text-muted">Score: {{ problem.priority_score }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state__icon">&#128161;</div>
+        <h3 class="empty-state__title">No problems found</h3>
+        <p class="empty-state__description">{% if request.args.get('status') or request.args.get('category') %}No problems match your current filters. Try adjusting them.{% else %}Start tracking problems your team faces to prioritize R&D efforts.{% endif %}</p>
+        <a href="{{ url_for('problems.new') }}" class="btn btn--primary">Create first problem</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
